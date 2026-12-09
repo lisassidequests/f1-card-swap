@@ -81,6 +81,8 @@ main{padding:22px 0 60px}
 .hint.got{color:var(--go);font-weight:600}
 .sec{grid-column:1/-1;font-weight:900;font-style:italic;font-size:18px;margin:14px 0 0;padding-bottom:4px;border-bottom:2px solid var(--red)}
 .sec:first-child{margin-top:0}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin:0 0 4px;box-shadow:0 8px 8px -8px rgba(0,0,0,.25)}
+.sec.flash{animation:flash 1.2s ease-out}@keyframes flash{0%{color:var(--red)}100%{color:inherit}}
 select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px;max-width:100%}
 .empty{padding:40px 20px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
 </style>
@@ -229,18 +231,17 @@ function renderCollection(){
   const q=st.q.trim().toLowerCase();
   const list=cards.filter(c=>{const n=cnt(me,st.set,key(c));
     if(st.filter==='missing'&&n)return false;if(st.filter==='have'&&!n)return false;if(st.filter==='spare'&&n<2)return false;
-    if(st.sec&&c.s!==st.sec)return false;
     return !q||(c.n+' '+c.name+' '+(c.v||'')+' '+(c.s||'')+' '+(c.d||'')).toLowerCase().includes(q)});
-  const secs=[...new Set(cards.map(c=>c.s).filter(Boolean))];if(st.sec&&!secs.includes(st.sec))st.sec='';
+  const secs=[...new Set(cards.map(c=>c.s).filter(Boolean))];
   const pct=cards.length?Math.round(have/cards.length*100):0;
   body.innerHTML='<div class="prog"><span><strong>'+have+'</strong><span class="muted"> / '+cards.length+' collected</span></span><span><strong>'+pct+'%</strong></span><span><strong>'+spare+'</strong><span class="muted"> spares</span></span></div>'
    +'<div class="track"><i style="width:'+pct+'%"></i></div>'
-   +'<div class="bar"><input type="search" id="q" placeholder="Search number, driver or team" value="'+esc(st.q)+'">'
-   +(secs.length?'<select id="secSel" aria-label="Section"><option value="">All sections</option>'+secs.map(x=>'<option'+(x===st.sec?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':'')
+   +'<div class="bar tools"><input type="search" id="q" placeholder="Search number, driver or team" value="'+esc(st.q)+'">'
+   +(secs.length?'<select id="secSel" aria-label="Jump to section"><option value="">Jump to section…</option>'+secs.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>':'')
    +'<button type="button" id="photoBtn">Import ticks from photo</button>'
    +'<div class="seg">'+[['all','All'],['missing','Missing'],['have','Have'],['spare','Spares']].map(([k,l])=>'<button data-f="'+k+'" aria-pressed="'+(st.filter===k)+'">'+l+'</button>').join('')+'</div></div>'
    +(list.length?'<div class="grid">'+list.map((c,i)=>{const k=key(c),n=cnt(me,st.set,k);
-      const head=c.s&&(i===0||list[i-1].s!==c.s)?'<div class="sec">'+esc(c.s)+'</div>':'';
+      const head=c.s&&(i===0||list[i-1].s!==c.s)?'<div class="sec" data-sec="'+esc(c.s)+'">'+esc(c.s)+'</div>':'';
       const needers=n>1?fr.filter(f=>!cnt(f,st.set,k)):[],givers=!n?fr.filter(f=>cnt(f,st.set,k)>1):[];
       return head+'<div class="t c'+Math.min(n,2)+'">'+(n>1?'<span class="badge sp">+'+(n-1)+' spare</span>':n?'<span class="badge have">Have</span>':'')
        +'<span class="no">#'+esc(c.n)+'</span><span class="nm">'+esc(c.name)+'</span>'+(c.v||c.d?'<span class="vr">'+esc([c.v,c.d].filter(Boolean).join(' · '))+'</span>':'')
@@ -248,10 +249,20 @@ function renderCollection(){
        +(givers.length?'<span class="hint got">Spare with '+givers.map(f=>esc(nm(f))).join(', ')+'</span>':'')
        +'<div class="step"><button data-d="-1" data-k="'+esc(k)+'" aria-label="Remove one" '+(n?'':'disabled')+'>−</button><output>'+n+'</output><button data-d="1" data-k="'+esc(k)+'" aria-label="Add one">+</button></div></div>'}).join('')+'</div>'
      :'<div class="empty">No cards match.</div>');
-  const ss=$('#secSel');if(ss)ss.onchange=e=>{st.sec=e.target.value;renderCollection()};
+  const ss=$('#secSel');if(ss)ss.onchange=e=>{const want=e.target.value;e.target.value='';if(want)jumpTo(want,secs)};
   $('#photoBtn').onclick=()=>$('#photoIn').click();
   $('#q').oninput=e=>{st.q=e.target.value;const p=e.target.selectionStart;renderCollection();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
+function jumpTo(name,secs){
+  const heads=[...document.querySelectorAll('#colBody .sec')];
+  /* if a filter hides that section entirely, go to the next section that is showing */
+  let el=heads.find(x=>x.dataset.sec===name);
+  if(!el){const i=secs.indexOf(name);el=heads.find(x=>secs.indexOf(x.dataset.sec)>i)||heads[heads.length-1]}
+  if(!el)return;
+  const bar=document.querySelector('#colBody .tools'),off=(bar?bar.offsetHeight:0)+8;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  scrollTo({top:el.getBoundingClientRect().top+scrollY-off,behavior:reduce?'auto':'smooth'});
+  el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');}
 $('#setChips').onclick=e=>{const b=e.target.closest('[data-set]');if(b){st.set=b.dataset.set;st.sec='';render()}};
 $('#colBody').onclick=e=>{const f=e.target.closest('[data-f]');if(f){st.filter=f.dataset.f;render();return}
   const b=e.target.closest('[data-d]');if(!b||!loaded)return;
