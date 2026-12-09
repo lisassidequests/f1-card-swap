@@ -29,3 +29,9 @@ Row-level security lets every member read members, sets and inventory, and lets 
     -- reset someone's PIN to 0000
     update member_secrets set pin_hash = extensions.crypt('0000', extensions.gen_salt('bf')), failed_attempts = 0, locked_until = null
     where member_id = (select id from members where lower(display_name) = lower('Name'));
+
+## Ready-made checklists
+`presets/turbo-attax-2026.json` holds all 413 cards of 2026 Topps Turbo Attax, each with a section (`s`) and optional details (`d`). It was built by `data/build_tta2026.py`. Add a preset to `PRESETS` in `index.html` to offer it in the app.
+
+## Import ticks from a photo
+The `read-checklist` Supabase Edge Function (source in `supabase/functions/`) sends the photos to Claude, which reads which boxes are ticked. Members then review the list before anything is marked. It requires an `ANTHROPIC_API_KEY` secret: in Supabase, go to Edge Functions → Secrets.

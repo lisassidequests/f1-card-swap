@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>F1 Card Swap</title>
 <meta name="description" content="A shared tracker for Formula 1 trading card collections. Each friend logs which cards they own and how many spares they have, and the page matches spares against each other's gaps to suggest trades. Styled like a pit-wall timing screen in carbon black and racing red with a chequered edge. Also called a card binder, want list, trade list or swap checker.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23141518%22/%3E%3Crect width=%228%22 height=%228%22 fill=%22%23e10600%22/%3E%3Crect x=%228%22 y=%228%22 width=%228%22 height=%228%22 fill=%22%23e10600%22/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23fff%22/%3E%3Cg fill=%22%23111%22%3E%3Crect x=%220%22 y=%220%22 width=%224%22 height=%224%22/%3E%3Crect x=%228%22 y=%220%22 width=%224%22 height=%224%22/%3E%3Crect x=%224%22 y=%224%22 width=%224%22 height=%224%22/%3E%3Crect x=%2212%22 y=%224%22 width=%224%22 height=%224%22/%3E%3Crect x=%220%22 y=%228%22 width=%224%22 height=%224%22/%3E%3Crect x=%228%22 y=%228%22 width=%224%22 height=%224%22/%3E%3Crect x=%224%22 y=%2212%22 width=%224%22 height=%224%22/%3E%3Crect x=%2212%22 y=%2212%22 width=%224%22 height=%224%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +79,9 @@ main{padding:22px 0 60px}
 .hint{font-size:13px;line-height:1.3}
 .hint.need{color:var(--red);font-weight:600}
 .hint.got{color:var(--go);font-weight:600}
+.sec{grid-column:1/-1;font-weight:900;font-style:italic;font-size:18px;margin:14px 0 0;padding-bottom:4px;border-bottom:2px solid var(--red)}
+.sec:first-child{margin-top:0}
+select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 10px;max-width:100%}
 .empty{padding:40px 20px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
 </style>
 <main class="wrap">
@@ -114,6 +117,13 @@ main{padding:22px 0 60px}
 
   <section id="v-collection" hidden>
     <div class="chips" id="setChips"></div>
+    <input type="file" id="photoIn" accept="image/*" multiple hidden>
+    <div class="box" id="review" hidden style="margin-bottom:18px">
+      <h3 id="revTitle">Reading your checklist…</h3>
+      <p class="muted hint" id="revNote" style="margin:4px 0 0">This takes up to a minute. Keep this page open.</p>
+      <div id="revList"></div>
+      <div class="bar" id="revActs" hidden style="margin-top:12px"><button class="primary" type="button" id="revApply">Mark as collected</button><button type="button" id="revAll">Select all</button><button type="button" id="revCancel">Cancel</button></div>
+    </div>
     <div id="colBody"></div>
   </section>
 
@@ -124,6 +134,8 @@ main{padding:22px 0 60px}
 .box ul{list-style:none;margin:10px 0 0;padding:0}
 .box li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
 .box li b{font-style:italic;min-width:3.5em;flex:none}
+.rv{display:flex;gap:8px;align-items:center;min-height:36px}.rv input{width:20px;height:20px;accent-color:var(--red)}
+.revg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:2px 16px;margin-top:6px}
 .sethd{font-size:13px;color:var(--mute);font-weight:700;margin-top:12px}
 .sum{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 16px}
 .sum strong{font-size:24px}
@@ -149,6 +161,8 @@ h2{font-size:24px;margin:0 0 10px}
   <section id="v-sets" hidden>
     <h2>Checklists</h2>
     <div class="slist" id="setList"></div>
+    <h2>Ready-made checklists</h2>
+    <div class="slist" id="presetList"></div>
     <h2 id="formTitle">Add a checklist</h2>
     <form class="form" id="setForm">
       <div class="row2">
@@ -177,7 +191,7 @@ let sb=null,me=null,member=false,loaded=false,channel=null;
 let sets={},inv={},names={};
 let writing=false,timer=null,editId=null,delArm=null;
 const pending=new Set();
-const st={tab:'collection',set:null,filter:'all',q:'',friend:null};
+const st={tab:'collection',set:null,filter:'all',q:'',friend:null,sec:''};
 const key=c=>c.v?c.n+'~'+c.v:String(c.n);
 const cnt=(uid,sid,k)=>(((inv[uid]||{})[sid])||{})[k]||0;
 const friends=()=>Object.keys(names).filter(id=>id!==me).sort((a,b)=>names[a].localeCompare(names[b]));
@@ -204,29 +218,36 @@ function renderCollection(){
   $('#setChips').innerHTML=ids.map(id=>'<button class="chip" data-set="'+esc(id)+'" aria-pressed="'+(id===st.set)+'">'+esc(sets[id].name)+'</button>').join('');
   const body=$('#colBody');
   if(!loaded){body.innerHTML='<div class="empty">Loading cards…</div>';return}
-  if(!st.set){body.innerHTML='<div class="empty">No checklists yet. <a href="#sets">Add your first set</a> to start logging cards.</div>';return}
+  if(!st.set){body.innerHTML='<div class="empty"><p>No checklists yet.</p><button class="primary" data-preset="tta2026">Add 2026 Topps Turbo Attax</button><p>or <a href="#sets">add your own checklist</a></p></div>';return}
   const s=sets[st.set],cards=s.cards||[],fr=friends();
   let have=0,spare=0;for(const c of cards){const n=cnt(me,st.set,key(c));if(n>0)have++;if(n>1)spare+=n-1}
   const q=st.q.trim().toLowerCase();
   const list=cards.filter(c=>{const n=cnt(me,st.set,key(c));
     if(st.filter==='missing'&&n)return false;if(st.filter==='have'&&!n)return false;if(st.filter==='spare'&&n<2)return false;
-    return !q||(c.n+' '+c.name+' '+(c.v||'')).toLowerCase().includes(q)});
+    if(st.sec&&c.s!==st.sec)return false;
+    return !q||(c.n+' '+c.name+' '+(c.v||'')+' '+(c.s||'')+' '+(c.d||'')).toLowerCase().includes(q)});
+  const secs=[...new Set(cards.map(c=>c.s).filter(Boolean))];if(st.sec&&!secs.includes(st.sec))st.sec='';
   const pct=cards.length?Math.round(have/cards.length*100):0;
   body.innerHTML='<div class="prog"><span><strong>'+have+'</strong><span class="muted"> / '+cards.length+' collected</span></span><span><strong>'+pct+'%</strong></span><span><strong>'+spare+'</strong><span class="muted"> spares</span></span></div>'
    +'<div class="track"><i style="width:'+pct+'%"></i></div>'
    +'<div class="bar"><input type="search" id="q" placeholder="Search number, driver or team" value="'+esc(st.q)+'">'
+   +(secs.length?'<select id="secSel" aria-label="Section"><option value="">All sections</option>'+secs.map(x=>'<option'+(x===st.sec?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':'')
+   +'<button type="button" id="photoBtn">Import ticks from photo</button>'
    +'<div class="seg">'+[['all','All'],['missing','Missing'],['have','Have'],['spare','Spares']].map(([k,l])=>'<button data-f="'+k+'" aria-pressed="'+(st.filter===k)+'">'+l+'</button>').join('')+'</div></div>'
-   +(list.length?'<div class="grid">'+list.map(c=>{const k=key(c),n=cnt(me,st.set,k);
+   +(list.length?'<div class="grid">'+list.map((c,i)=>{const k=key(c),n=cnt(me,st.set,k);
+      const head=c.s&&(i===0||list[i-1].s!==c.s)?'<div class="sec">'+esc(c.s)+'</div>':'';
       const needers=n>1?fr.filter(f=>!cnt(f,st.set,k)):[],givers=!n?fr.filter(f=>cnt(f,st.set,k)>1):[];
-      return '<div class="t c'+Math.min(n,2)+'">'+(n>1?'<span class="badge sp">+'+(n-1)+' spare</span>':n?'<span class="badge have">Have</span>':'')
-       +'<span class="no">#'+esc(c.n)+'</span><span class="nm">'+esc(c.name)+'</span>'+(c.v?'<span class="vr">'+esc(c.v)+'</span>':'')
+      return head+'<div class="t c'+Math.min(n,2)+'">'+(n>1?'<span class="badge sp">+'+(n-1)+' spare</span>':n?'<span class="badge have">Have</span>':'')
+       +'<span class="no">#'+esc(c.n)+'</span><span class="nm">'+esc(c.name)+'</span>'+(c.v||c.d?'<span class="vr">'+esc([c.v,c.d].filter(Boolean).join(' · '))+'</span>':'')
        +(needers.length?'<span class="hint need">Needed by '+needers.map(f=>esc(nm(f))).join(', ')+'</span>':'')
        +(givers.length?'<span class="hint got">Spare with '+givers.map(f=>esc(nm(f))).join(', ')+'</span>':'')
        +'<div class="step"><button data-d="-1" data-k="'+esc(k)+'" aria-label="Remove one" '+(n?'':'disabled')+'>−</button><output>'+n+'</output><button data-d="1" data-k="'+esc(k)+'" aria-label="Add one">+</button></div></div>'}).join('')+'</div>'
      :'<div class="empty">No cards match.</div>');
+  const ss=$('#secSel');if(ss)ss.onchange=e=>{st.sec=e.target.value;renderCollection()};
+  $('#photoBtn').onclick=()=>$('#photoIn').click();
   $('#q').oninput=e=>{st.q=e.target.value;const p=e.target.selectionStart;renderCollection();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
 }
-$('#setChips').onclick=e=>{const b=e.target.closest('[data-set]');if(b){st.set=b.dataset.set;render()}};
+$('#setChips').onclick=e=>{const b=e.target.closest('[data-set]');if(b){st.set=b.dataset.set;st.sec='';render()}};
 $('#colBody').onclick=e=>{const f=e.target.closest('[data-f]');if(f){st.filter=f.dataset.f;render();return}
   const b=e.target.closest('[data-d]');if(!b||!loaded)return;
   const k=b.dataset.k,sid=st.set,n=Math.max(0,cnt(me,sid,k)+ +b.dataset.d);
@@ -256,7 +277,7 @@ function renderTrades(){
   const f=st.friend,{get,give}=calc(f);
   const ul=arr=>{if(!arr.length)return '<p class="muted">Nothing right now.</p>';let out='',last=null;
     for(const [sid,c] of arr){if(sid!==last){out+=(last?'</ul>':'')+'<div class="sethd">'+esc(sets[sid].name)+'</div><ul>';last=sid}
-      out+='<li><b>#'+esc(c.n)+'</b><span>'+esc(c.name)+(c.v?' <span class="vr">· '+esc(c.v)+'</span>':'')+'</span></li>'}return out+'</ul>'};
+      out+='<li><b>#'+esc(c.n)+'</b><span>'+esc(c.name)+(c.s||c.v||c.d?' <span class="vr">· '+esc([c.s,c.v,c.d].filter(Boolean).join(' · '))+'</span>':'')+'</span></li>'}return out+'</ul>'};
   const even=Math.min(get.length,give.length);
   body.innerHTML='<div class="sum"><span><strong>'+even+'-for-'+even+'</strong> <span class="muted">even swap possible with '+esc(nm(f))+'</span></span><button id="copy">Copy trade list</button></div>'
    +'<div class="cols"><div class="box"><h3>You get · '+get.length+'</h3><span class="muted hint">Their spares you are missing</span>'+ul(get)+'</div>'
@@ -280,6 +301,7 @@ function renderSets(){
   $('#setList').innerHTML=!loaded?'<div class="empty">Loading…</div>':ids.length?ids.map(id=>{const s=sets[id];
     return '<div class="srow"><span><b>'+esc(s.name)+'</b> <span class="muted">'+esc(s.year||'')+' · '+(s.cards||[]).length+' cards</span></span><span class="acts"><button data-ed="'+esc(id)+'">Edit</button><button data-del="'+esc(id)+'">'+(delArm===id?'Confirm delete':'Delete')+'</button></span></div>'}).join('')
     :'<div class="empty">No checklists yet. Add one below. Everyone in the group shares the same checklists.</div>';
+  $('#presetList').innerHTML=PRESETS.map(p=>'<div class="srow"><span><b>'+esc(p.name)+'</b> <span class="muted">'+p.count+' cards</span></span><span class="acts">'+(sets[p.id]?'<span class="muted">Added</span>':'<button class="primary" data-preset="'+p.id+'">Add</button>')+'</span></div>').join('');
   $('#formTitle').textContent=editId?'Edit checklist':'Add a checklist';$('#fCancel').hidden=!editId;
   $('#fPrev').textContent=parse($('#fCards').value).length+' cards detected';
 }
@@ -294,12 +316,58 @@ $('#setForm').onsubmit=async e=>{e.preventDefault();
   const cards=parse($('#fCards').value),name=$('#fName').value.trim();
   if(!name||!cards.length){$('#fPrev').textContent='Add a name and at least one card.';return}
   const id=editId||'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(editId&&sets[editId]){const prev={};for(const c of sets[editId].cards||[])prev[key(c)]=c;for(const c of cards){const p=prev[key(c)];if(p){if(p.s)c.s=p.s;if(p.d)c.d=p.d}}}
   const row={id,name,year:parseInt($('#fYear').value)||null,cards,updated_at:new Date().toISOString()};
   $('#fSave').disabled=true;
   const {error}=await sb.from('sets').upsert(row);
   $('#fSave').disabled=false;
   if(error){banner('Could not save checklist: '+msg(error));return}
   sets[id]=row;editId=null;$('#setForm').reset();st.set=id;location.hash='#collection';render();};
+
+/* ---------- presets ---------- */
+const PRESETS=[{id:'tta2026',name:'2026 Topps Turbo Attax',year:2026,file:'presets/turbo-attax-2026.json',count:413}];
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-preset]');if(!b)return;
+  const p=PRESETS.find(x=>x.id===b.dataset.preset);if(!p||sets[p.id])return;b.disabled=true;b.textContent='Adding…';
+  try{const cards=await (await fetch(p.file)).json();
+    const row={id:p.id,name:p.name,year:p.year,cards,updated_at:new Date().toISOString()};
+    const {error}=await sb.from('sets').upsert(row);if(error)throw error;
+    sets[p.id]=row;st.set=p.id;st.sec='';location.hash='#collection';render();}
+  catch(err){banner('Could not add the checklist: '+msg(err));b.disabled=false;b.textContent='Add'}});
+
+/* ---------- import ticks from a photo ---------- */
+let found=[];
+async function shrink(file){
+  const img=await createImageBitmap(file);const sc=Math.min(1,2000/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',0.85).split(',')[1];}
+function closeReview(){$('#review').hidden=true;found=[];$('#photoIn').value=''}
+$('#photoIn').onchange=async e=>{
+  const files=[...e.target.files].slice(0,6);if(!files.length||!st.set)return;
+  const s=sets[st.set];$('#review').hidden=false;$('#revActs').hidden=true;$('#revList').innerHTML='';
+  $('#revTitle').textContent='Reading your checklist…';$('#revNote').textContent='Checking '+files.length+' photo'+(files.length>1?'s':'')+'. This can take up to a minute — keep this page open.';
+  $('#review').scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const images=await Promise.all(files.map(async f=>({type:'image/jpeg',data:await shrink(f)})));
+    const {data,error}=await sb.functions.invoke('read-checklist',{body:{images,setName:s.name,numbers:(s.cards||[]).map(c=>c.n)}});
+    if(error){let m=msg(error);try{const j=await error.context.json();if(j.error)m=j.error}catch{}throw new Error(m)}
+    const byN={};for(const c of s.cards||[])byN[c.n]=c;
+    const unsure=new Set(data.unsure||[]);
+    found=[...new Set([...(data.ticked||[]),...unsure])].filter(n=>byN[n]).map(n=>({c:byN[n],sure:!unsure.has(n),on:!unsure.has(n)}));
+    const newOnes=found.filter(f=>!cnt(me,st.set,key(f.c))).length;
+    if(!found.length){$('#revTitle').textContent='No ticked boxes found';$('#revNote').textContent='Try a sharper, straight-on photo in good light, with the whole checklist in frame.';$('#revActs').hidden=false;$('#revApply').hidden=true;$('#revAll').hidden=true;return}
+    $('#revApply').hidden=false;$('#revAll').hidden=false;
+    $('#revTitle').textContent=found.length+' ticked cards found';
+    $('#revNote').textContent=newOnes+' are new to your collection. Untick anything that looks wrong'+(unsure.size?'. Cards marked "check" were hard to read, so they start unticked':'')+'. Cards you already have keep their counts.';
+    $('#revList').innerHTML='<div class="revg">'+found.map((f,i)=>'<label class="rv"><input type="checkbox" data-i="'+i+'"'+(f.on?' checked':'')+'><b>#'+esc(f.c.n)+'</b> '+esc(f.c.name)+(f.sure?'':' <span class="hint need">check</span>')+'</label>').join('')+'</div>';
+    $('#revActs').hidden=false;
+  }catch(err){$('#revTitle').textContent='Could not read the photo';$('#revNote').textContent=msg(err);$('#revActs').hidden=false;$('#revApply').hidden=true;$('#revAll').hidden=true}
+};
+$('#revList').onchange=e=>{const i=e.target.dataset.i;if(i!=null)found[i].on=e.target.checked};
+$('#revAll').onclick=()=>{found.forEach(f=>f.on=true);document.querySelectorAll('#revList input').forEach(x=>x.checked=true)};
+$('#revCancel').onclick=closeReview;
+$('#revApply').onclick=()=>{const sid=st.set,mine=inv[me]=inv[me]||{},m={...(mine[sid]||{})};let added=0;
+  for(const f of found)if(f.on){const k=key(f.c);if(!m[k]){m[k]=1;added++}}
+  mine[sid]=m;pending.add(sid);closeReview();flush();render();banner('');status('ok','Marked '+added+' cards as collected',true);};
 
 function render(){if(st.tab==='collection')renderCollection();else if(st.tab==='trades')renderTrades();else renderSets()}
 
