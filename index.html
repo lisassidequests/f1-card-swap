@@ -142,7 +142,12 @@ select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius
 .cnt{font-size:13px;opacity:.75;margin-left:6px}
 </style>
   <section id="v-trades" hidden>
-    <div class="chips" id="friendChips"></div>
+    <div class="bar" style="justify-content:space-between"><div class="chips" id="friendChips" style="margin:0"></div><button type="button" id="inviteBtn">Invite friends</button></div>
+    <div class="box" id="invite" hidden style="margin-bottom:16px">
+      <h3>Invite friends</h3><p class="muted hint" style="margin:2px 0 10px">Send this message to anyone you'd like to trade with. It includes the link and your group's join code.</p>
+      <textarea id="inviteMsg" readonly rows="8" style="width:100%;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;resize:vertical">Loading…</textarea>
+      <div class="bar" style="margin-top:10px"><button class="primary" type="button" id="inviteCopy">Copy message</button><button type="button" id="inviteShare" hidden>Share…</button><button type="button" id="inviteClose">Close</button></div>
+    </div>
     <div id="tradeBody"></div>
   </section>
 
@@ -269,7 +274,8 @@ async function flush(){
 function renderTrades(){
   const fr=friends(),body=$('#tradeBody');
   if(!loaded){body.innerHTML='<div class="empty">Loading…</div>';$('#friendChips').innerHTML='';return}
-  if(!fr.length){$('#friendChips').innerHTML='';body.innerHTML='<div class="empty">No friends here yet. Send them the link and the join code. Once they join, their matches show up here.</div>';return}
+  if(!fr.length){$('#friendChips').innerHTML='';$('#inviteBtn').hidden=true;openInvite();body.innerHTML='<div class="empty">No friends here yet. Once they join, the cards you can swap will show up here.</div>';return}
+  $('#inviteBtn').hidden=false;
   if(!fr.includes(st.friend))st.friend=fr[0];
   const calc=f=>{const get=[],give=[];for(const sid of setIds())for(const c of sets[sid].cards||[]){const k=key(c),a=cnt(me,sid,k),b=cnt(f,sid,k);
     if(!a&&b>1)get.push([sid,c]);if(a>1&&!b)give.push([sid,c])}return{get,give}};
@@ -287,6 +293,24 @@ function renderTrades(){
     try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied'}catch{e.target.textContent='Copy blocked'}setTimeout(()=>e.target.textContent='Copy trade list',1800)};
 }
 $('#friendChips').onclick=e=>{const b=e.target.closest('[data-fr]');if(b){st.friend=b.dataset.fr;render()}};
+
+/* ---------- invite ---------- */
+let joinCode=null;
+async function inviteText(){
+  if(!joinCode){const {data,error}=await sb.rpc('get_join_code');if(error)throw error;joinCode=data}
+  const link=location.origin+'/';
+  return '🏁 Join me on F1 Card Swap so we can trade our F1 card spares!\n\n1. Open '+link+'\n2. Tap "I\'m new" and pick a name and a 4-digit PIN\n3. Enter the join code: '+joinCode+'\n\nIt shows which of my spares you\'re missing, and which of yours I need.';
+}
+async function openInvite(){
+  $('#invite').hidden=false;$('#inviteShare').hidden=!navigator.share;
+  try{$('#inviteMsg').value=await inviteText()}catch(e){$('#inviteMsg').value='Could not load the join code: '+msg(e)}
+}
+$('#inviteBtn').onclick=()=>{if($('#invite').hidden)openInvite();else $('#invite').hidden=true};
+$('#inviteClose').onclick=()=>{$('#invite').hidden=true};
+$('#inviteCopy').onclick=async e=>{const b=e.currentTarget,t=$('#inviteMsg');
+  try{await navigator.clipboard.writeText(t.value);b.textContent='Copied!'}catch{t.focus();t.select();b.textContent='Press Ctrl/Cmd+C'}
+  setTimeout(()=>b.textContent='Copy message',2000)};
+$('#inviteShare').onclick=async()=>{try{await navigator.share({title:'F1 Card Swap',text:$('#inviteMsg').value})}catch{}};
 
 /* ---------- checklists ---------- */
 function parse(txt){const out=[],seen=new Set();
