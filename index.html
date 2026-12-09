@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F1 Card Swap</title>
+<meta name="description" content="A shared tracker for Formula 1 trading card collections. Each friend logs which cards they own and how many spares they have, and the page matches spares against each other's gaps to suggest trades. Styled like a pit-wall timing screen in carbon black and racing red with a chequered edge. Also called a card binder, want list, trade list or swap checker.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%23141518%22/%3E%3Crect width=%228%22 height=%228%22 fill=%22%23e10600%22/%3E%3Crect x=%228%22 y=%228%22 width=%228%22 height=%228%22 fill=%22%23e10600%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, sporty, a tool friends use mid pack-opening
+   IDEA: a pit-wall timing screen crossed with a trade binder
+   PICTURE: the card grid itself, each tile lit by its state
+   COLOUR+TYPE: carbon, racing red, white; Titillium Web
+   LAYOUT: carbon header band with chequered edge, tabs, working tool below */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#0d0e10);--panel:light-dark(#fff,#17191c);--ink:light-dark(#15151a,#f1f1f3);--mute:light-dark(#62646c,#9c9ea6);--line:light-dark(#dcdde1,#2b2e33);--red:#e10600;--redsoft:light-dark(#fdeae9,#3a1311);--go:light-dark(#0a7a3d,#3ddc84);--gosoft:light-dark(#e6f5ec,#10291b);--carbon:#141518}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+.muted{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.hd{background:var(--carbon);color:#fff;position:relative}
+.hd::after{content:"";display:block;height:14px;background:conic-gradient(#fff 25%,#141518 0 50%,#fff 0 75%,#141518 0) 0 0/14px 14px}
+.hdin{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:26px;padding-bottom:18px}
+.hd h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:900;font-style:italic;letter-spacing:-.01em}
+.hd h1 b{color:var(--red)}
+.hd p{margin:4px 0 0;color:#b9bbc2;font-size:15px}
+.who{font-size:14px;color:#d6d7dc;text-align:right}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;margin-right:6px;vertical-align:middle}
+.dot.ok{background:#3ddc84}.dot.busy{background:#ffb020}.dot.bad{background:var(--red)}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;color:#cfd0d5;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px 8px 0 0;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+</style>
+<header class="hd"><div class="wrap">
+  <div class="hdin">
+    <div><h1>F1 Card <b>Swap</b></h1><p>Log your cards, see who needs your spares.</p></div>
+    <div class="who" id="who"><span class="dot busy"></span>Connecting…</div>
+  </div>
+  <nav id="tabs" hidden><a href="#collection">My cards</a><a href="#trades">Trades</a><a href="#sets">Checklists</a></nav>
+</div></header>
+
+<style>
+main{padding:22px 0 60px}
+.banner{background:var(--redsoft);border-left:4px solid var(--red);padding:12px 16px;border-radius:6px;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{border-radius:999px;padding:0 16px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.bar input[type=search]{flex:1 1 220px;min-height:44px;font-size:16px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:var(--panel)}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+.prog{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;margin:4px 0 8px}
+.prog strong{font-size:32px;font-weight:900;line-height:1}
+.track{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:18px}
+.track i{display:block;height:100%;background:var(--red);transition:width .4s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px}
+.t{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;position:relative}
+.t.c0{border-style:dashed;background:transparent}
+.t.c0 .nm{color:var(--mute)}
+.t.c2{border-left:5px solid var(--red)}
+.no{font-weight:900;font-size:22px;line-height:1;font-style:italic}
+.nm{font-weight:600;line-height:1.25}
+.vr{font-size:13px;color:var(--mute)}
+.badge{position:absolute;top:8px;right:8px;font-size:13px;font-weight:700;border-radius:999px;padding:1px 8px}
+.badge.have{background:var(--gosoft);color:var(--go)}
+.badge.sp{background:var(--red);color:#fff}
+.step{display:flex;align-items:center;gap:6px;margin-top:auto}
+.step button{min-width:44px;padding:0;font-size:20px;line-height:1}
+.step output{min-width:2ch;text-align:center;font-weight:700;font-size:18px}
+.hint{font-size:13px;line-height:1.3}
+.hint.need{color:var(--red);font-weight:600}
+.hint.got{color:var(--go);font-weight:600}
+.empty{padding:40px 20px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mute)}
+</style>
+<main class="wrap">
+  <div id="banner"></div>
+
+<style>
+.auth{max-width:440px;margin:10px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.auth h2{margin:0 0 4px}.auth p{margin:0 0 14px}
+.auth .bar{margin:6px 0 0}
+.err{color:var(--red);font-weight:600;min-height:1.5em;margin:8px 0 0}
+.link{background:none;border:0;color:inherit;text-decoration:underline;padding:0 4px;min-height:auto;font-weight:600}
+</style>
+  <section id="v-auth" hidden>
+    <form class="auth form" id="signIn">
+      <h2>Sign in</h2><p class="muted">Use the email and password you signed up with. New here? Create an account with the same form.</p>
+      <label>Email<input id="aEmail" type="email" autocomplete="email" required></label>
+      <label>Password<input id="aPass" type="password" autocomplete="current-password" minlength="6" required></label>
+      <div class="bar"><button class="primary" type="submit">Sign in</button><button type="button" id="aSignUp">Create account</button></div>
+      <p class="err" id="aErr"></p>
+    </form>
+    <form class="auth form" id="joinForm" hidden>
+      <h2>Join the group</h2><p class="muted">Pick the name your friends will see, and enter the join code you were given.</p>
+      <label>Your name<input id="jName" maxlength="40" required autocomplete="nickname"></label>
+      <label>Join code<input id="jCode" required autocomplete="off" autocapitalize="off"></label>
+      <div class="bar"><button class="primary" type="submit">Join</button><button type="button" class="out">Sign out</button></div>
+      <p class="err" id="jErr"></p>
+    </form>
+  </section>
+
+  <section id="v-collection" hidden>
+    <div class="chips" id="setChips"></div>
+    <div id="colBody"></div>
+  </section>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h3{margin:0 0 2px;font-size:20px}
+.box ul{list-style:none;margin:10px 0 0;padding:0}
+.box li{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.box li b{font-style:italic;min-width:3.5em;flex:none}
+.sethd{font-size:13px;color:var(--mute);font-weight:700;margin-top:12px}
+.sum{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:6px 0 16px}
+.sum strong{font-size:24px}
+.cnt{font-size:13px;opacity:.75;margin-left:6px}
+</style>
+  <section id="v-trades" hidden>
+    <div class="chips" id="friendChips"></div>
+    <div id="tradeBody"></div>
+  </section>
+
+<style>
+.form{display:grid;gap:12px;max-width:760px}
+.form label{display:grid;gap:4px;font-weight:600}
+.form input,.form textarea{font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px}
+.form textarea{min-height:220px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+.primary{background:var(--red);color:#fff;border-color:var(--red)}
+.slist{display:grid;gap:8px;margin-bottom:28px}
+.srow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.srow .acts{display:flex;gap:8px}
+h2{font-size:24px;margin:0 0 10px}
+</style>
+  <section id="v-sets" hidden>
+    <h2>Checklists</h2>
+    <div class="slist" id="setList"></div>
+    <h2 id="formTitle">Add a checklist</h2>
+    <form class="form" id="setForm">
+      <div class="row2">
+        <label>Set name<input id="fName" required placeholder="2025 Topps Chrome F1"></label>
+        <label>Year<input id="fYear" inputmode="numeric" placeholder="2025"></label>
+      </div>
+      <label>Cards — one per line
+        <textarea id="fCards" placeholder="1, Max Verstappen&#10;2, Lando Norris&#10;3, Charles Leclerc&#10;1, Max Verstappen, Refractor"></textarea>
+      </label>
+      <p class="muted hint" style="margin:0">Paste from your checklist or spreadsheet: number, name, and optionally a parallel or variant, separated by commas or tabs. "12 Lewis Hamilton" works too. Give each parallel its own line.</p>
+      <div class="bar"><button class="primary" type="submit" id="fSave">Save checklist</button><button type="button" id="fCancel" hidden>Cancel edit</button><span id="fPrev" class="muted"></span></div>
+    </form>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+/* Public browser credentials: safe to ship. Access is enforced by row-level security in Supabase. */
+const SUPABASE_URL='https://hnrsnumukkcqqdtrvtyh.supabase.co';
+const SUPABASE_KEY='sb_publishable_aKrMaZQqoYK4tmQMTwa7Qw_MyEad85V';
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb=null,me=null,member=false,loaded=false,channel=null;
+let sets={},inv={},names={};
+let writing=false,timer=null,editId=null,delArm=null;
+const pending=new Set();
+const st={tab:'collection',set:null,filter:'all',q:'',friend:null};
+const key=c=>c.v?c.n+'~'+c.v:String(c.n);
+const cnt=(uid,sid,k)=>(((inv[uid]||{})[sid])||{})[k]||0;
+const friends=()=>Object.keys(names).filter(id=>id!==me).sort((a,b)=>names[a].localeCompare(names[b]));
+const nm=id=>id===me?'You':(names[id]||'Friend');
+const setIds=()=>Object.keys(sets).sort((a,b)=>(sets[b].year||0)-(sets[a].year||0)||String(sets[a].name).localeCompare(sets[b].name));
+const msg=e=>(e&&(e.message||e.error_description))||String(e);
+
+function status(cls,txt,out){$('#who').innerHTML='<span class="dot '+cls+'"></span>'+esc(txt)+(out?' <button class="link out" type="button">Sign out</button>':'');}
+function banner(t){$('#banner').innerHTML=t?'<div class="banner">'+esc(t)+'</div>':'';}
+
+/* ---------- routing ---------- */
+function route(){
+  const h=location.hash.slice(1);st.tab=['collection','trades','sets'].includes(h)?h:'collection';
+  const show=member?st.tab:'auth';$('#tabs').hidden=!member;
+  document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+st.tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  for(const t of ['auth','collection','trades','sets'])$('#v-'+t).hidden=t!==show;
+  if(member)render();}
+addEventListener('hashchange',route);
+
+/* ---------- collection ---------- */
+function renderCollection(){
+  const ids=setIds();
+  if(!st.set||!sets[st.set])st.set=ids[0]||null;
+  $('#setChips').innerHTML=ids.map(id=>'<button class="chip" data-set="'+esc(id)+'" aria-pressed="'+(id===st.set)+'">'+esc(sets[id].name)+'</button>').join('');
+  const body=$('#colBody');
+  if(!loaded){body.innerHTML='<div class="empty">Loading cards…</div>';return}
+  if(!st.set){body.innerHTML='<div class="empty">No checklists yet. <a href="#sets">Add your first set</a> to start logging cards.</div>';return}
+  const s=sets[st.set],cards=s.cards||[],fr=friends();
+  let have=0,spare=0;for(const c of cards){const n=cnt(me,st.set,key(c));if(n>0)have++;if(n>1)spare+=n-1}
+  const q=st.q.trim().toLowerCase();
+  const list=cards.filter(c=>{const n=cnt(me,st.set,key(c));
+    if(st.filter==='missing'&&n)return false;if(st.filter==='have'&&!n)return false;if(st.filter==='spare'&&n<2)return false;
+    return !q||(c.n+' '+c.name+' '+(c.v||'')).toLowerCase().includes(q)});
+  const pct=cards.length?Math.round(have/cards.length*100):0;
+  body.innerHTML='<div class="prog"><span><strong>'+have+'</strong><span class="muted"> / '+cards.length+' collected</span></span><span><strong>'+pct+'%</strong></span><span><strong>'+spare+'</strong><span class="muted"> spares</span></span></div>'
+   +'<div class="track"><i style="width:'+pct+'%"></i></div>'
+   +'<div class="bar"><input type="search" id="q" placeholder="Search number, driver or team" value="'+esc(st.q)+'">'
+   +'<div class="seg">'+[['all','All'],['missing','Missing'],['have','Have'],['spare','Spares']].map(([k,l])=>'<button data-f="'+k+'" aria-pressed="'+(st.filter===k)+'">'+l+'</button>').join('')+'</div></div>'
+   +(list.length?'<div class="grid">'+list.map(c=>{const k=key(c),n=cnt(me,st.set,k);
+      const needers=n>1?fr.filter(f=>!cnt(f,st.set,k)):[],givers=!n?fr.filter(f=>cnt(f,st.set,k)>1):[];
+      return '<div class="t c'+Math.min(n,2)+'">'+(n>1?'<span class="badge sp">+'+(n-1)+' spare</span>':n?'<span class="badge have">Have</span>':'')
+       +'<span class="no">#'+esc(c.n)+'</span><span class="nm">'+esc(c.name)+'</span>'+(c.v?'<span class="vr">'+esc(c.v)+'</span>':'')
+       +(needers.length?'<span class="hint need">Needed by '+needers.map(f=>esc(nm(f))).join(', ')+'</span>':'')
+       +(givers.length?'<span class="hint got">Spare with '+givers.map(f=>esc(nm(f))).join(', ')+'</span>':'')
+       +'<div class="step"><button data-d="-1" data-k="'+esc(k)+'" aria-label="Remove one" '+(n?'':'disabled')+'>−</button><output>'+n+'</output><button data-d="1" data-k="'+esc(k)+'" aria-label="Add one">+</button></div></div>'}).join('')+'</div>'
+     :'<div class="empty">No cards match.</div>');
+  $('#q').oninput=e=>{st.q=e.target.value;const p=e.target.selectionStart;renderCollection();const n=$('#q');n.focus();n.setSelectionRange(p,p)};
+}
+$('#setChips').onclick=e=>{const b=e.target.closest('[data-set]');if(b){st.set=b.dataset.set;render()}};
+$('#colBody').onclick=e=>{const f=e.target.closest('[data-f]');if(f){st.filter=f.dataset.f;render();return}
+  const b=e.target.closest('[data-d]');if(!b||!loaded)return;
+  const k=b.dataset.k,sid=st.set,n=Math.max(0,cnt(me,sid,k)+ +b.dataset.d);
+  const mine=inv[me]=inv[me]||{};const m={...(mine[sid]||{})};if(n)m[k]=n;else delete m[k];mine[sid]=m;
+  pending.add(sid);clearTimeout(timer);timer=setTimeout(flush,500);render();};
+
+async function flush(){
+  if(writing||!pending.size)return;
+  const rows=[...pending].map(sid=>({user_id:me,set_id:sid,counts:(inv[me]||{})[sid]||{},updated_at:new Date().toISOString()}));
+  pending.clear();writing=true;status('busy','Saving…',true);
+  const {error}=await sb.from('inventory').upsert(rows,{onConflict:'user_id,set_id'});
+  writing=false;
+  if(error){rows.forEach(r=>pending.add(r.set_id));status('bad','Not saved',true);banner('Your last change was not saved: '+msg(error)+'. It will retry on your next change.');return}
+  banner('');status('ok',names[me]||'Saved',true);
+  if(pending.size)flush();
+}
+
+/* ---------- trades ---------- */
+function renderTrades(){
+  const fr=friends(),body=$('#tradeBody');
+  if(!loaded){body.innerHTML='<div class="empty">Loading…</div>';$('#friendChips').innerHTML='';return}
+  if(!fr.length){$('#friendChips').innerHTML='';body.innerHTML='<div class="empty">No friends here yet. Send them the link and the join code. Once they join, their matches show up here.</div>';return}
+  if(!fr.includes(st.friend))st.friend=fr[0];
+  const calc=f=>{const get=[],give=[];for(const sid of setIds())for(const c of sets[sid].cards||[]){const k=key(c),a=cnt(me,sid,k),b=cnt(f,sid,k);
+    if(!a&&b>1)get.push([sid,c]);if(a>1&&!b)give.push([sid,c])}return{get,give}};
+  $('#friendChips').innerHTML=fr.map(f=>{const r=calc(f);return '<button class="chip" data-fr="'+esc(f)+'" aria-pressed="'+(f===st.friend)+'">'+esc(nm(f))+'<span class="cnt">get '+r.get.length+' · give '+r.give.length+'</span></button>'}).join('');
+  const f=st.friend,{get,give}=calc(f);
+  const ul=arr=>{if(!arr.length)return '<p class="muted">Nothing right now.</p>';let out='',last=null;
+    for(const [sid,c] of arr){if(sid!==last){out+=(last?'</ul>':'')+'<div class="sethd">'+esc(sets[sid].name)+'</div><ul>';last=sid}
+      out+='<li><b>#'+esc(c.n)+'</b><span>'+esc(c.name)+(c.v?' <span class="vr">· '+esc(c.v)+'</span>':'')+'</span></li>'}return out+'</ul>'};
+  const even=Math.min(get.length,give.length);
+  body.innerHTML='<div class="sum"><span><strong>'+even+'-for-'+even+'</strong> <span class="muted">even swap possible with '+esc(nm(f))+'</span></span><button id="copy">Copy trade list</button></div>'
+   +'<div class="cols"><div class="box"><h3>You get · '+get.length+'</h3><span class="muted hint">Their spares you are missing</span>'+ul(get)+'</div>'
+   +'<div class="box"><h3>You give · '+give.length+'</h3><span class="muted hint">Your spares they are missing</span>'+ul(give)+'</div></div>';
+  $('#copy').onclick=async e=>{const line=([sid,c])=>'#'+c.n+' '+c.name+(c.v?' ('+c.v+')':'')+' – '+sets[sid].name;
+    const txt='Trade with '+nm(f)+'\n\nI can give you:\n'+(give.map(line).join('\n')||'–')+'\n\nYou can give me:\n'+(get.map(line).join('\n')||'–');
+    try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied'}catch{e.target.textContent='Copy blocked'}setTimeout(()=>e.target.textContent='Copy trade list',1800)};
+}
+$('#friendChips').onclick=e=>{const b=e.target.closest('[data-fr]');if(b){st.friend=b.dataset.fr;render()}};
+
+/* ---------- checklists ---------- */
+function parse(txt){const out=[],seen=new Set();
+  for(let line of txt.split(/\r?\n/)){line=line.trim();if(!line)continue;let n,name,v='';
+    if(/[\t,;]/.test(line)){const p=line.split(/\t|,|;/).map(x=>x.trim());[n,name,v]=[p[0],p[1]||'',p.slice(2).filter(Boolean).join(' ')]}
+    else{const m=line.match(/^#?\s*([A-Za-z]{0,5}-?\d+[A-Za-z0-9-]*)[\s.:)-]+(.+)$/);if(!m)continue;n=m[1];name=m[2]}
+    n=String(n||'').replace(/^#/,'').trim();if(!n||/^(no|num|number|card|#)$/i.test(n))continue;
+    const c={n,name:name||'—'};if(v)c.v=v;const k=key(c);if(seen.has(k))continue;seen.add(k);out.push(c)}
+  return out}
+function renderSets(){
+  const ids=setIds();
+  $('#setList').innerHTML=!loaded?'<div class="empty">Loading…</div>':ids.length?ids.map(id=>{const s=sets[id];
+    return '<div class="srow"><span><b>'+esc(s.name)+'</b> <span class="muted">'+esc(s.year||'')+' · '+(s.cards||[]).length+' cards</span></span><span class="acts"><button data-ed="'+esc(id)+'">Edit</button><button data-del="'+esc(id)+'">'+(delArm===id?'Confirm delete':'Delete')+'</button></span></div>'}).join('')
+    :'<div class="empty">No checklists yet. Add one below. Everyone in the group shares the same checklists.</div>';
+  $('#formTitle').textContent=editId?'Edit checklist':'Add a checklist';$('#fCancel').hidden=!editId;
+  $('#fPrev').textContent=parse($('#fCards').value).length+' cards detected';
+}
+$('#fCards').oninput=()=>{$('#fPrev').textContent=parse($('#fCards').value).length+' cards detected'};
+$('#setList').onclick=async e=>{const ed=e.target.closest('[data-ed]'),dl=e.target.closest('[data-del]');
+  if(ed){const s=sets[editId=ed.dataset.ed];$('#fName').value=s.name;$('#fYear').value=s.year||'';
+    $('#fCards').value=(s.cards||[]).map(c=>[c.n,c.name,c.v].filter(Boolean).join(', ')).join('\n');renderSets();$('#fName').focus();return}
+  if(dl){const id=dl.dataset.del;if(delArm!==id){delArm=id;renderSets();setTimeout(()=>{if(delArm===id){delArm=null;renderSets()}},4000);return}
+    delArm=null;const {error}=await sb.from('sets').delete().eq('id',id);if(error)banner('Could not delete: '+msg(error));else{delete sets[id];render()}}};
+$('#fCancel').onclick=()=>{editId=null;$('#setForm').reset();renderSets()};
+$('#setForm').onsubmit=async e=>{e.preventDefault();
+  const cards=parse($('#fCards').value),name=$('#fName').value.trim();
+  if(!name||!cards.length){$('#fPrev').textContent='Add a name and at least one card.';return}
+  const id=editId||'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const row={id,name,year:parseInt($('#fYear').value)||null,cards,updated_at:new Date().toISOString()};
+  $('#fSave').disabled=true;
+  const {error}=await sb.from('sets').upsert(row);
+  $('#fSave').disabled=false;
+  if(error){banner('Could not save checklist: '+msg(error));return}
+  sets[id]=row;editId=null;$('#setForm').reset();st.set=id;location.hash='#collection';render();};
+
+function render(){if(st.tab==='collection')renderCollection();else if(st.tab==='trades')renderTrades();else renderSets()}
+
+/* ---------- data ---------- */
+async function loadTable(t){
+  if(t==='profiles'){const {data,error}=await sb.from('profiles').select('id,display_name');if(error)throw error;names={};for(const r of data)names[r.id]=r.display_name}
+  if(t==='sets'){const {data,error}=await sb.from('sets').select('id,name,year,cards');if(error)throw error;sets={};for(const r of data)sets[r.id]=r}
+  if(t==='inventory'){const {data,error}=await sb.from('inventory').select('user_id,set_id,counts');if(error)throw error;
+    const keepMine=pending.size||writing?inv[me]:null;inv={};
+    for(const r of data)(inv[r.user_id]=inv[r.user_id]||{})[r.set_id]=r.counts||{};
+    if(keepMine)inv[me]=keepMine}
+}
+async function loadAll(){
+  try{await Promise.all(['profiles','sets','inventory'].map(loadTable));loaded=true;banner('');status('ok',names[me]||'Signed in',true)}
+  catch(e){status('bad','Error',true);banner('Could not load data: '+msg(e))}
+  render();
+}
+function listen(){
+  if(channel)return;
+  const re={};const reload=t=>{clearTimeout(re[t]);re[t]=setTimeout(()=>loadTable(t).then(render).catch(()=>{}),300)};
+  channel=sb.channel('swap');
+  for(const t of ['profiles','sets','inventory'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},()=>reload(t));
+  channel.subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member)loadAll()});
+}
+async function afterAuth(session){
+  me=session?session.user.id:null;member=false;loaded=false;
+  if(!me){$('#signIn').hidden=false;$('#joinForm').hidden=true;status('','Signed out');route();return}
+  const {data,error}=await sb.from('profiles').select('id,display_name').eq('id',me).maybeSingle();
+  if(error){status('bad','Error',true);banner('Could not check your membership: '+msg(error));return}
+  if(!data){$('#signIn').hidden=true;$('#joinForm').hidden=false;status('busy','Not in the group yet',true);route();return}
+  member=true;names[me]=data.display_name;status('busy','Loading…',true);route();await loadAll();listen();
+}
+
+/* ---------- auth ---------- */
+$('#signIn').onsubmit=async e=>{e.preventDefault();$('#aErr').textContent='';
+  const {error}=await sb.auth.signInWithPassword({email:$('#aEmail').value.trim(),password:$('#aPass').value});
+  if(error)$('#aErr').textContent=msg(error);};
+$('#aSignUp').onclick=async()=>{$('#aErr').textContent='';const f=$('#signIn');if(!f.reportValidity())return;
+  const {data,error}=await sb.auth.signUp({email:$('#aEmail').value.trim(),password:$('#aPass').value,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error){$('#aErr').textContent=msg(error);return}
+  if(!data.session)$('#aErr').textContent='Check your email for a confirmation link, then come back and sign in.';};
+$('#joinForm').onsubmit=async e=>{e.preventDefault();$('#jErr').textContent='';
+  const {error}=await sb.rpc('join_group',{code:$('#jCode').value.trim(),name:$('#jName').value.trim()});
+  if(error){$('#jErr').textContent=/join code/i.test(msg(error))?'That join code is not right.':msg(error);return}
+  const {data}=await sb.auth.getSession();afterAuth(data.session);};
+document.addEventListener('click',async e=>{if(e.target.closest('.out')){await sb.auth.signOut();if(channel){sb.removeChannel(channel);channel=null}inv={};sets={};names={};}});
+
+function start(){
+  route();
+  if(!window.supabase){status('bad','Offline');banner('Could not load the sign-in library. Check your connection and reload.');$('#v-auth').hidden=true;return}
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  let first=true;
+  sb.auth.onAuthStateChange((ev,session)=>{
+    if(ev==='TOKEN_REFRESHED')return;
+    const id=session?session.user.id:null;
+    if(!first&&id===me&&ev!=='SIGNED_OUT')return;first=false;
+    setTimeout(()=>afterAuth(session),0);
+  });
+}
+start();
+}
+</script>
+</body></html>
