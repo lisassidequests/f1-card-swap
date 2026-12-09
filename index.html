@@ -44,7 +44,7 @@ nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
     <div><h1>F1 Card <b>Swap</b></h1><p>Log your cards, see who needs your spares.</p></div>
     <div class="who" id="who"><span class="dot busy"></span>Connecting…</div>
   </div>
-  <nav id="tabs" hidden><a href="#collection">My cards</a><a href="#trades">Trades</a><a href="#sets">Checklists</a></nav>
+  <nav id="tabs" hidden><a href="#collection">My cards</a><a href="#trades">Trades</a><a href="#sets">Checklists</a><a href="#groups">Groups</a></nav>
 </div></header>
 
 <style>
@@ -98,18 +98,18 @@ select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius
 </style>
   <section id="v-auth" hidden>
     <div class="auth">
-      <div class="seg" id="modeSeg" style="margin-bottom:16px"><button type="button" data-m="new" aria-pressed="true">I'm new</button><button type="button" data-m="link" aria-pressed="false">I'm already in the group</button></div>
+      <div class="seg" id="modeSeg" style="margin-bottom:16px"><button type="button" data-m="new" aria-pressed="true">I'm new</button><button type="button" data-m="link" aria-pressed="false">I already have an ID</button></div>
       <form class="form" id="joinForm">
-        <h2>Join the group</h2><p class="muted">No account needed. This device will remember you. Pick the name your friends will see and a 4-digit PIN. You'll use the PIN to open your collection on another phone or browser.</p>
+        <h2>Join with an invite</h2><p class="muted">No account needed, and this device will remember you. Pick the name your friends will see, a 4-digit PIN, and enter the invite code a friend sent you.</p>
         <label>Your name<input id="jName" maxlength="40" required autocomplete="nickname"></label>
         <label>Choose a 4-digit PIN<input id="jPin" inputmode="numeric" pattern="\d{4}" maxlength="4" required autocomplete="off"></label>
-        <label>Join code<input id="jCode" required autocomplete="off" autocapitalize="off"></label>
+        <label>Invite code<input id="jCode" required autocomplete="off" autocapitalize="off" placeholder="e.g. pole-apex-42"></label>
         <div class="bar"><button class="primary" type="submit">Join</button></div>
         <p class="err" id="jErr"></p>
       </form>
       <form class="form" id="linkForm" hidden>
-        <h2>Add this device</h2><p class="muted">Enter your name and PIN, and this device will open your existing collection.</p>
-        <label>Your name<input id="lName" maxlength="40" required autocomplete="nickname"></label>
+        <h2>Add this device</h2><p class="muted">Enter your personal ID and PIN. Your ID is shown in the Groups tab on any device you already use.</p>
+        <label>Your personal ID<input id="lName" maxlength="12" required autocomplete="off" autocapitalize="characters" placeholder="e.g. LISA-7K2" style="text-transform:uppercase"></label>
         <label>Your PIN<input id="lPin" inputmode="numeric" pattern="\d{4}" maxlength="4" required autocomplete="off"></label>
         <div class="bar"><button class="primary" type="submit">Open my collection</button></div>
         <p class="err" id="lErr"></p>
@@ -144,11 +144,8 @@ select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius
 .cnt{font-size:13px;opacity:.75;margin-left:6px}
 </style>
   <section id="v-trades" hidden>
-    <div class="bar" style="justify-content:space-between"><div class="chips" id="friendChips" style="margin:0"></div><button type="button" id="inviteBtn">Invite friends</button></div>
-    <div class="box" id="invite" hidden style="margin-bottom:16px">
-      <h3>Invite friends</h3><p class="muted hint" style="margin:2px 0 10px">Send this message to anyone you'd like to trade with. It includes the link and your group's join code.</p>
-      <textarea id="inviteMsg" readonly rows="8" style="width:100%;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;resize:vertical">Loading…</textarea>
-      <div class="bar" style="margin-top:10px"><button class="primary" type="button" id="inviteCopy">Copy message</button><button type="button" id="inviteShare" hidden>Share…</button><button type="button" id="inviteClose">Close</button></div>
+    <div class="chips" id="groupChips"></div>
+    <div class="bar" style="justify-content:space-between"><div class="chips" id="friendChips" style="margin:0"></div><a href="#groups" class="btnlink" id="inviteBtn">Invite friends</a></div>
     </div>
     <div id="tradeBody"></div>
   </section>
@@ -165,6 +162,32 @@ select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius
 .srow .acts{display:flex;gap:8px}
 h2{font-size:24px;margin:0 0 10px}
 </style>
+<style>
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;text-decoration:none;font-weight:600}
+.idcard{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;background:var(--carbon);color:#fff;border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.idcard strong{font-size:28px;font-weight:900;font-style:italic;letter-spacing:.04em}
+.idcard span{color:#c9cad0;font-size:14px;flex:1 1 260px}
+.glist{display:grid;gap:14px;margin-bottom:22px}
+.gname{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.mem{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.mem span{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-weight:600;font-size:15px;min-height:36px}
+.mem span.me{padding-right:12px}
+.mem button{min-height:28px;padding:0 8px;font-size:13px;border-radius:999px}
+.ginv textarea{width:100%;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 12px;resize:vertical}
+.inline{display:flex;flex-wrap:wrap;gap:8px}.inline input{flex:1 1 200px;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px}
+</style>
+  <section id="v-groups" hidden>
+    <div class="idcard" id="idCard"></div>
+    <h2>Your groups</h2>
+    <div class="glist" id="groupList"></div>
+    <div class="cols">
+      <form class="box" id="gJoin"><h3>Join another group</h3><p class="muted hint" style="margin:2px 0 10px">Got an invite code for a different group? Enter it here. Your collection stays the same.</p>
+        <div class="inline"><input id="gJoinCode" required autocomplete="off" autocapitalize="off" placeholder="Invite code"><button class="primary" type="submit">Join</button></div><p class="err" id="gJoinErr"></p></form>
+      <form class="box" id="gCreate"><h3>Start a new group</h3><p class="muted hint" style="margin:2px 0 10px">For a different circle of friends. Only people you invite can see it.</p>
+        <div class="inline"><input id="gCreateName" required maxlength="60" placeholder="Group name"><button class="primary" type="submit">Create</button></div><p class="err" id="gCreateErr"></p></form>
+    </div>
+  </section>
+
   <section id="v-sets" hidden>
     <h2>Checklists</h2>
     <div class="slist" id="setList"></div>
@@ -195,10 +218,11 @@ const SUPABASE_KEY='sb_publishable_aKrMaZQqoYK4tmQMTwa7Qw_MyEad85V';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let sb=null,me=null,member=false,loaded=false,channel=null;
-let sets={},inv={},names={};
+let sets={},inv={},names={},groups={},gm=[],myPid='',welcome='',armed=null;
 let writing=false,timer=null,editId=null,delArm=null;
 const pending=new Set();
-const st={tab:'collection',set:null,filter:'all',q:'',friend:null,sec:''};
+const st={tab:'collection',set:null,filter:'all',q:'',friend:null,sec:'',group:''};
+const inviteParam=(new URLSearchParams(location.search).get('invite')||'').trim().toLowerCase();
 const key=c=>c.v?c.n+'~'+c.v:String(c.n);
 const cnt=(uid,sid,k)=>(((inv[uid]||{})[sid])||{})[k]||0;
 const friends=()=>Object.keys(names).filter(id=>id!==me).sort((a,b)=>names[a].localeCompare(names[b]));
@@ -211,10 +235,10 @@ function banner(t){$('#banner').innerHTML=t?'<div class="banner">'+esc(t)+'</div
 
 /* ---------- routing ---------- */
 function route(){
-  const h=location.hash.slice(1);st.tab=['collection','trades','sets'].includes(h)?h:'collection';
+  const h=location.hash.slice(1);st.tab=['collection','trades','sets','groups'].includes(h)?h:'collection';
   const show=member?st.tab:'auth';$('#tabs').hidden=!member;
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+st.tab)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
-  for(const t of ['auth','collection','trades','sets'])$('#v-'+t).hidden=t!==show;
+  for(const t of ['auth','collection','trades','sets','groups'])$('#v-'+t).hidden=t!==show;
   if(member)render();}
 addEventListener('hashchange',route);
 
@@ -283,9 +307,11 @@ async function flush(){
 
 /* ---------- trades ---------- */
 function renderTrades(){
-  const fr=friends(),body=$('#tradeBody');
+  const gids=Object.keys(groups).sort((a,b)=>groups[a].name.localeCompare(groups[b].name));if(st.group&&!groups[st.group])st.group='';
+  $('#groupChips').innerHTML=gids.length>1?['<button class="chip" data-gr="" aria-pressed="'+(!st.group)+'">All groups</button>'].concat(gids.map(g=>'<button class="chip" data-gr="'+esc(g)+'" aria-pressed="'+(g===st.group)+'">'+esc(groups[g].name)+'</button>')).join(''):'';
+  const fr=friends().filter(f=>!st.group||gm.some(r=>r.group_id===st.group&&r.member_id===f)),body=$('#tradeBody');
   if(!loaded){body.innerHTML='<div class="empty">Loading…</div>';$('#friendChips').innerHTML='';return}
-  if(!fr.length){$('#friendChips').innerHTML='';$('#inviteBtn').hidden=true;openInvite();body.innerHTML='<div class="empty">No friends here yet. Once they join, the cards you can swap will show up here.</div>';return}
+  if(!fr.length){$('#friendChips').innerHTML='';$('#inviteBtn').hidden=true;body.innerHTML='<div class="empty"><p>No friends '+(st.group?'in this group ':'')+'yet. Once they join, the cards you can swap will show up here.</p><a class="btnlink" href="#groups">Invite friends</a></div>';return}
   $('#inviteBtn').hidden=false;
   if(!fr.includes(st.friend))st.friend=fr[0];
   const calc=f=>{const get=[],give=[];for(const sid of setIds())for(const c of sets[sid].cards||[]){const k=key(c),a=cnt(me,sid,k),b=cnt(f,sid,k);
@@ -304,24 +330,53 @@ function renderTrades(){
     try{await navigator.clipboard.writeText(txt);e.target.textContent='Copied'}catch{e.target.textContent='Copy blocked'}setTimeout(()=>e.target.textContent='Copy trade list',1800)};
 }
 $('#friendChips').onclick=e=>{const b=e.target.closest('[data-fr]');if(b){st.friend=b.dataset.fr;render()}};
+$('#groupChips').onclick=e=>{const b=e.target.closest('[data-gr]');if(b){st.group=b.dataset.gr;render()}};
 
-/* ---------- invite ---------- */
-let joinCode=null;
-async function inviteText(){
-  if(!joinCode){const {data,error}=await sb.rpc('get_join_code');if(error)throw error;joinCode=data}
-  const link=location.origin+'/';
-  return '🏁 Join me on F1 Card Swap so we can trade our F1 card spares!\n\n1. Open '+link+'\n2. Tap "I\'m new" and pick a name and a 4-digit PIN\n3. Enter the join code: '+joinCode+'\n\nIt shows which of my spares you\'re missing, and which of yours I need.';
+/* ---------- groups ---------- */
+const inviteCodes={},openInv=new Set(),renaming=new Set();
+async function inviteText(gid){
+  if(!inviteCodes[gid]){const {data,error}=await sb.rpc('my_invite_code',{gid});if(error)throw error;inviteCodes[gid]=data}
+  const code=inviteCodes[gid],link=location.origin+'/?invite='+encodeURIComponent(code);
+  return '🏁 Join me on F1 Card Swap so we can trade our F1 card spares!\n\n1. Open '+link+'\n2. Tap "I\'m new" and pick a name and a 4-digit PIN\n3. The invite code '+code+' should already be filled in\n\nAlready on F1 Card Swap? Go to Groups → Join another group and enter '+code+'.\n\nIt shows which of my spares you\'re missing, and which of yours I need.';
 }
-async function openInvite(){
-  $('#invite').hidden=false;$('#inviteShare').hidden=!navigator.share;
-  try{$('#inviteMsg').value=await inviteText()}catch(e){$('#inviteMsg').value='Could not load the join code: '+msg(e)}
+function membersOf(g){return gm.filter(r=>r.group_id===g).map(r=>r.member_id).sort((a,b)=>a===me?-1:b===me?1:nm(a).localeCompare(nm(b)))}
+function arm(k,btn,label,reset){if(armed===k){armed=null;return true}armed=k;const was=btn.textContent;btn.textContent=label;setTimeout(()=>{if(armed===k){armed=null;if(reset)reset();else if(btn.isConnected)btn.textContent=was}},4000);return false}
+function renderGroups(){
+  $('#idCard').innerHTML='<div>Your personal ID<br><strong>'+esc(myPid||'…')+'</strong></div><span>Use it with your PIN to open your collection on another phone or browser. Only you can see it, so note it down somewhere safe.</span>';
+  const gids=Object.keys(groups).sort((a,b)=>groups[a].name.localeCompare(groups[b].name));
+  $('#groupList').innerHTML=!loaded?'<div class="empty">Loading…</div>':gids.map(g=>{const G=groups[g],mine=G.created_by===me,ms=membersOf(g);
+    return '<div class="box" data-g="'+esc(g)+'">'
+     +(renaming.has(g)?'<form class="inline" data-rename="'+esc(g)+'"><input name="n" maxlength="60" required value="'+esc(G.name)+'"><button class="primary">Save</button><button type="button" data-act="rename-cancel">Cancel</button></form>'
+       :'<div class="gname"><h3>'+esc(G.name)+'</h3><span class="muted hint">'+ms.length+' '+(ms.length===1?'person':'people')+(mine?' · you created this group':'')+'</span></div>')
+     +'<div class="mem">'+ms.map(m=>m===me?'<span class="me">You</span>':'<span>'+esc(nm(m))+(mine?'<button type="button" data-act="remove" data-m="'+esc(m)+'" aria-label="Remove '+esc(nm(m))+'">Remove</button>':'')+'</span>').join('')+'</div>'
+     +(openInv.has(g)?'<div class="ginv"><textarea readonly rows="9" data-msg="'+esc(g)+'">Loading…</textarea><div class="bar" style="margin-top:8px"><button class="primary" type="button" data-act="copy">Copy message</button>'+(navigator.share?'<button type="button" data-act="share">Share…</button>':'')+'<button type="button" data-act="inv-close">Close</button></div></div>':'')
+     +'<div class="bar" style="margin:6px 0 0">'+(openInv.has(g)?'':'<button class="primary" type="button" data-act="invite">Invite friends</button>')
+     +(mine?'<button type="button" data-act="rename">Rename</button><button type="button" data-act="reset">Reset invite codes</button>':'')
+     +(gids.length>1?'<button type="button" data-act="leave">Leave group</button>':'')+'</div></div>'}).join('');
+  for(const g of openInv){const t=document.querySelector('textarea[data-msg="'+CSS.escape(g)+'"]');if(t)inviteText(g).then(v=>{t.value=v}).catch(e=>{t.value='Could not load your invite code: '+msg(e)})}
 }
-$('#inviteBtn').onclick=()=>{if($('#invite').hidden)openInvite();else $('#invite').hidden=true};
-$('#inviteClose').onclick=()=>{$('#invite').hidden=true};
-$('#inviteCopy').onclick=async e=>{const b=e.currentTarget,t=$('#inviteMsg');
-  try{await navigator.clipboard.writeText(t.value);b.textContent='Copied!'}catch{t.focus();t.select();b.textContent='Press Ctrl/Cmd+C'}
-  setTimeout(()=>b.textContent='Copy message',2000)};
-$('#inviteShare').onclick=async()=>{try{await navigator.share({title:'F1 Card Swap',text:$('#inviteMsg').value})}catch{}};
+async function gcall(fn,args,errEl){const {data,error}=await sb.rpc(fn,args);if(error){if(errEl)errEl.textContent=msg(error);else banner(msg(error));return {ok:false}}return {ok:true,data}}
+async function reloadGroups(){await Promise.all(['groups','group_members','members','inventory'].map(loadTable));render()}
+$('#groupList').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)return;const g=b.closest('[data-g]').dataset.g,act=b.dataset.act;
+  if(act==='invite'){openInv.add(g);renderGroups();return}
+  if(act==='inv-close'){openInv.delete(g);renderGroups();return}
+  if(act==='copy'){const t=b.closest('.ginv').querySelector('textarea');try{await navigator.clipboard.writeText(t.value);b.textContent='Copied!'}catch{t.focus();t.select();b.textContent='Press Ctrl/Cmd+C'}setTimeout(()=>b.textContent='Copy message',2000);return}
+  if(act==='share'){try{await navigator.share({title:'F1 Card Swap',text:b.closest('.ginv').querySelector('textarea').value})}catch{}return}
+  if(act==='rename'){renaming.add(g);renderGroups();return}
+  if(act==='rename-cancel'){renaming.delete(g);renderGroups();return}
+  if(act==='reset'){if(!arm('reset'+g,b,'Tap again: old invite links stop working'))return;if((await gcall('reset_group_invites',{gid:g})).ok){delete inviteCodes[g];banner('');status('ok','Invite codes reset',true);renderGroups()}return}
+  if(act==='leave'){if(!arm('leave'+g,b,'Tap again to leave'))return;if((await gcall('leave_group',{gid:g})).ok){openInv.delete(g);delete inviteCodes[g];reloadGroups()}return}
+  if(act==='remove'){const m=b.dataset.m;if(!arm('rm'+g+m,b,'Confirm'))return;if((await gcall('remove_from_group',{gid:g,member:m})).ok)reloadGroups();return}};
+$('#groupList').onsubmit=async e=>{const f=e.target.closest('[data-rename]');if(!f)return;e.preventDefault();const g=f.dataset.rename;
+  if((await gcall('rename_group',{gid:g,name:f.n.value.trim()})).ok){renaming.delete(g);await loadTable('groups');render()}};
+$('#gJoin').onsubmit=async e=>{e.preventDefault();$('#gJoinErr').textContent='';
+  const r=await gcall('join_another_group',{code:$('#gJoinCode').value.trim()},$('#gJoinErr'));
+  if(!r.ok){if(/invite code/i.test($('#gJoinErr').textContent))$('#gJoinErr').textContent='That invite code is not right.';return}
+  $('#gJoin').reset();await reloadGroups();status('ok','Joined '+((groups[r.data]||{}).name||'the group'),true)};
+$('#gCreate').onsubmit=async e=>{e.preventDefault();$('#gCreateErr').textContent='';
+  const r=await gcall('create_group',{name:$('#gCreateName').value.trim()},$('#gCreateErr'));
+  if(r.ok){$('#gCreate').reset();openInv.add(r.data);await reloadGroups()}};
+function showWelcome(){if(!welcome)return;$('#banner').innerHTML='<div class="banner"><b>Welcome! Your personal ID is '+esc(welcome)+'.</b> Note it down: with your PIN, it opens your collection on another device. You can always find it in the Groups tab. <button type="button" class="link" id="welcomeOk">Got it</button></div>';$('#welcomeOk').onclick=()=>{welcome='';$('#banner').innerHTML=''}}
 
 /* ---------- checklists ---------- */
 function parse(txt){const out=[],seen=new Set();
@@ -404,11 +459,14 @@ $('#revApply').onclick=()=>{const sid=st.set,mine=inv[me]=inv[me]||{},m={...(min
   for(const f of found)if(f.on){const k=key(f.c);if(!m[k]){m[k]=1;added++}}
   mine[sid]=m;pending.add(sid);closeReview();flush();render();banner('');status('ok','Marked '+added+' cards as collected',true);};
 
-function render(){if(st.tab==='collection')renderCollection();else if(st.tab==='trades')renderTrades();else renderSets()}
+function render(){showWelcome();if(st.tab==='collection')renderCollection();else if(st.tab==='trades')renderTrades();else if(st.tab==='groups')renderGroups();else renderSets()}
 
 /* ---------- data ---------- */
 async function loadTable(t){
   if(t==='members'){const {data,error}=await sb.from('members').select('id,display_name');if(error)throw error;names={};for(const r of data)names[r.id]=r.display_name}
+  if(t==='groups'){const {data,error}=await sb.from('groups').select('id,name,created_by');if(error)throw error;groups={};for(const r of data)groups[r.id]=r}
+  if(t==='group_members'){const {data,error}=await sb.from('group_members').select('group_id,member_id');if(error)throw error;gm=data}
+  if(t==='profile'){const {data,error}=await sb.rpc('my_profile');if(error)throw error;if(data){myPid=data.personal_id;names[me]=data.display_name}}
   if(t==='sets'){const {data,error}=await sb.from('sets').select('id,name,year,cards');if(error)throw error;sets={};for(const r of data)sets[r.id]=r}
   if(t==='inventory'){const {data,error}=await sb.from('inventory').select('member_id,set_id,counts');if(error)throw error;
     const keepMine=pending.size||writing?inv[me]:null;inv={};
@@ -416,15 +474,18 @@ async function loadTable(t){
     if(keepMine)inv[me]=keepMine}
 }
 async function loadAll(){
-  try{await Promise.all(['members','sets','inventory'].map(loadTable));loaded=true;banner('');status('ok',names[me]||'Ready',true)}
+  try{await Promise.all(['members','groups','group_members','sets','inventory'].map(loadTable));await loadTable('profile');loaded=true;banner('');status('ok',names[me]||'Ready',true)}
   catch(e){status('bad','Error',true);banner('Could not load data: '+msg(e))}
   render();
 }
 function listen(){
   if(channel)return;
-  const re={};const reload=t=>{clearTimeout(re[t]);re[t]=setTimeout(()=>loadTable(t).then(render).catch(()=>{}),300)};
+  const re={};const reload=(...ts)=>{const k=ts.join();clearTimeout(re[k]);re[k]=setTimeout(()=>Promise.all(ts.map(loadTable)).then(render).catch(()=>{}),300)};
   channel=sb.channel('swap');
-  for(const t of ['members','sets','inventory'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},()=>reload(t));
+  channel.on('postgres_changes',{event:'*',schema:'public',table:'sets'},()=>reload('sets'));
+  channel.on('postgres_changes',{event:'*',schema:'public',table:'inventory'},()=>reload('inventory'));
+  channel.on('postgres_changes',{event:'*',schema:'public',table:'groups'},()=>reload('groups'));
+  channel.on('postgres_changes',{event:'*',schema:'public',table:'group_members'},()=>reload('group_members','members','inventory','groups'));
   channel.subscribe();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&member)loadAll()});
@@ -445,28 +506,30 @@ async function enter(){
 }
 function setMode(m){document.querySelectorAll('#modeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#joinForm').hidden=m!=='new';$('#linkForm').hidden=m!=='link';}
 $('#modeSeg').onclick=e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)};
-const friendly=e=>{const m=msg(e);if(/join code/i.test(m))return 'That join code is not right.';if(/taken/i.test(m))return 'Someone already uses that name. If it is you, switch to "I\'m already in the group".';return m};
+const friendly=e=>{const m=msg(e);if(/invite code/i.test(m))return 'That invite code is not right. Check the message your friend sent.';if(/taken/i.test(m))return 'Someone already uses that name. If it is you, switch to "I\'m already in the group".';return m};
 $('#joinForm').onsubmit=async e=>{e.preventDefault();$('#jErr').textContent='';
   const pin=$('#jPin').value.trim();if(!/^\d{4}$/.test(pin)){$('#jErr').textContent='PIN must be exactly 4 digits.';return}
-  const {error}=await sb.rpc('join_group',{code:$('#jCode').value.trim(),name:$('#jName').value.trim(),pin});
+  const {data,error}=await sb.rpc('join_with_invite',{code:$('#jCode').value.trim(),name:$('#jName').value.trim(),pin});
   if(error){$('#jErr').textContent=friendly(error);return}
-  $('#joinForm').reset();enter();};
+  welcome=data&&data.personal_id||'';$('#joinForm').reset();if(inviteParam)history.replaceState(null,'',location.pathname+location.hash);enter();};
 $('#linkForm').onsubmit=async e=>{e.preventDefault();$('#lErr').textContent='';
-  const {data,error}=await sb.rpc('link_device',{name:$('#lName').value.trim(),pin:$('#lPin').value.trim()});
+  const {data,error}=await sb.rpc('link_device',{personal_id:$('#lName').value.trim().toUpperCase(),pin:$('#lPin').value.trim()});
   if(error){$('#lErr').textContent=msg(error);return}
-  if(!data){$('#lErr').textContent='Name or PIN is wrong. Five wrong tries locks it for 15 minutes.';return}
+  if(!data){$('#lErr').textContent='ID or PIN is wrong. Five wrong tries locks it for 15 minutes.';return}
   $('#linkForm').reset();enter();};
-document.addEventListener('click',async e=>{if(!e.target.closest('.out'))return;
+document.addEventListener('click',async e=>{const ob=e.target.closest('.out');if(!ob)return;
+  if(!arm('signout',ob,myPid?'Tap again to sign out (your ID: '+myPid+')':'Tap again to sign out'))return;
   /* "Not you?" — unlink this device only; the collection stays safe under the member's name + PIN */
   const {data:{session}}=await sb.auth.getSession();
   if(session)await sb.from('devices').delete().eq('user_id',session.user.id);
   if(channel){sb.removeChannel(channel);channel=null}
-  inv={};sets={};names={};me=null;setMode('link');enter();});
+  inv={};sets={};names={};groups={};gm=[];myPid='';me=null;setMode('link');enter();});
 
 async function start(){
   route();
   if(!window.supabase){status('bad','Offline');banner('Could not load the app library. Check your connection and reload.');return}
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  if(inviteParam){$('#jCode').value=inviteParam;$('#gJoinCode').value=inviteParam}
   try{await ensureSession()}catch(e){status('bad','Error');banner('Could not set up this device: '+msg(e)+'. Anonymous sign-ins may be switched off in Supabase.');return}
   enter();
 }
